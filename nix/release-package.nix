@@ -13,6 +13,7 @@ pkgs.stdenv.mkDerivation {
     pkgs.patchelf
   ];
   buildInputs = [
+    pkgs.oniguruma
     pkgs.stdenv.cc.cc.lib
   ];
   runtimeDependencies = runtime;

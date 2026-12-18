@@ -11,7 +11,7 @@
       version = (lib.importTOML ./Cargo.toml).package.version;
       runtime = with pkgs; [
         dbus
-        oniguruma
+        (pkgs.lib.getLib pkgs.oniguruma)
         vulkan-loader
         wayland
         libxkbcommon

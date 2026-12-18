@@ -239,6 +239,23 @@ impl InlineLayout {
                 continue;
             }
 
+            if atom.is_break() {
+                finish_line(
+                    &mut lines,
+                    &mut items,
+                    &mut top,
+                    &mut size_width,
+                    ascent,
+                    descent,
+                );
+                line_width = 0.0;
+                ascent = 0.0;
+                descent = 0.0;
+                pending_space = 0.0;
+                pending_space_range = None;
+                continue;
+            }
+
             let advance = pending_space;
             let candidate = line_width + advance + atom.width();
 
@@ -444,6 +461,29 @@ mod tests {
                 .iter()
                 .all(|item| !layout.atoms()[item.atom].is_chip())
         );
+    }
+
+    #[test]
+    fn newline_starts_next_line_after_inline_code() {
+        let spans: Arc<[Span<'static>]> = Arc::from(
+            vec![
+                Span::new("alpha ".to_owned()),
+                code_span("code"),
+                Span::new("\nbeta".to_owned()),
+            ]
+            .into_boxed_slice(),
+        );
+        let mut layout = InlineLayout::default();
+        layout.sync(&spans, config(), 10_000.0);
+
+        assert_eq!(layout.lines().len(), 2);
+        assert!(
+            layout.lines()[0]
+                .items
+                .iter()
+                .any(|item| layout.atoms()[item.atom].is_chip())
+        );
+        assert_eq!(layout.lines()[1].items.len(), 1);
     }
 
     #[test]

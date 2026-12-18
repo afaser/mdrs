@@ -248,6 +248,18 @@ mod tests {
     }
 
     #[test]
+    fn soft_break_registers_separate_visual_lines() {
+        let (spans, source) = source("alpha\nbeta");
+        let mut layout = TextLayout::default();
+        layout.sync(config(), &spans, Size::new(400.0, 200.0));
+        let lines = layout.visual_lines(&source);
+
+        assert_eq!(lines.len(), 2);
+        assert_eq!(lines[0].source, 0..6);
+        assert_eq!(lines[1].source, 6..10);
+    }
+
+    #[test]
     fn wrapped_text_registers_several_visual_lines_on_one_source_line() {
         let text = "one two three four five six seven eight nine ten";
         let (spans, source) = source(text);

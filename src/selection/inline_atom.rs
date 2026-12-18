@@ -56,6 +56,7 @@ pub(super) struct Fragment {
 pub(super) enum AtomBody {
     Text(TextBody),
     Space { width: f32 },
+    Break,
     Chip(Box<Chip>),
 }
 
@@ -70,6 +71,7 @@ impl Atom {
         match &self.body {
             AtomBody::Text(text) => text.width,
             AtomBody::Space { width } => *width,
+            AtomBody::Break => 0.0,
             AtomBody::Chip(chip) => chip.width(),
         }
     }
@@ -77,7 +79,7 @@ impl Atom {
     pub(super) fn ascent(&self) -> f32 {
         match &self.body {
             AtomBody::Text(text) => text.ascent,
-            AtomBody::Space { .. } => 0.0,
+            AtomBody::Space { .. } | AtomBody::Break => 0.0,
             AtomBody::Chip(chip) => chip.content_ascent + chip.padding.top,
         }
     }
@@ -85,13 +87,17 @@ impl Atom {
     pub(super) fn descent(&self) -> f32 {
         match &self.body {
             AtomBody::Text(text) => text.descent,
-            AtomBody::Space { .. } => 0.0,
+            AtomBody::Space { .. } | AtomBody::Break => 0.0,
             AtomBody::Chip(chip) => chip.content_descent + chip.padding.bottom,
         }
     }
 
     pub(super) fn is_space(&self) -> bool {
         matches!(self.body, AtomBody::Space { .. })
+    }
+
+    pub(super) fn is_break(&self) -> bool {
+        matches!(self.body, AtomBody::Break)
     }
 
     #[cfg(test)]
@@ -102,14 +108,14 @@ impl Atom {
     pub(super) fn text(&self) -> Option<&TextBody> {
         match &self.body {
             AtomBody::Text(text) => Some(text),
-            AtomBody::Space { .. } | AtomBody::Chip(_) => None,
+            AtomBody::Space { .. } | AtomBody::Break | AtomBody::Chip(_) => None,
         }
     }
 
     pub(super) fn chip(&self) -> Option<&Chip> {
         match &self.body {
             AtomBody::Chip(chip) => Some(chip.as_ref()),
-            AtomBody::Text(_) | AtomBody::Space { .. } => None,
+            AtomBody::Text(_) | AtomBody::Space { .. } | AtomBody::Break => None,
         }
     }
 
@@ -120,7 +126,7 @@ impl Atom {
     pub(super) fn content_width(&self) -> f32 {
         match &self.body {
             AtomBody::Text(text) => text.width,
-            AtomBody::Space { .. } => 0.0,
+            AtomBody::Space { .. } | AtomBody::Break => 0.0,
             AtomBody::Chip(chip) => chip.content_width,
         }
     }
@@ -128,7 +134,7 @@ impl Atom {
     pub(super) fn content_ascent(&self) -> f32 {
         match &self.body {
             AtomBody::Text(text) => text.ascent,
-            AtomBody::Space { .. } => 0.0,
+            AtomBody::Space { .. } | AtomBody::Break => 0.0,
             AtomBody::Chip(chip) => chip.content_ascent,
         }
     }
@@ -136,14 +142,14 @@ impl Atom {
     pub(super) fn content_descent(&self) -> f32 {
         match &self.body {
             AtomBody::Text(text) => text.descent,
-            AtomBody::Space { .. } => 0.0,
+            AtomBody::Space { .. } | AtomBody::Break => 0.0,
             AtomBody::Chip(chip) => chip.content_descent,
         }
     }
 
     pub(super) fn content_offset(&self) -> f32 {
         match &self.body {
-            AtomBody::Text(_) | AtomBody::Space { .. } => 0.0,
+            AtomBody::Text(_) | AtomBody::Space { .. } | AtomBody::Break => 0.0,
             AtomBody::Chip(chip) => chip.padding.left,
         }
     }
@@ -151,7 +157,7 @@ impl Atom {
     pub(super) fn paragraph(&self) -> Option<&Paragraph> {
         match &self.body {
             AtomBody::Text(text) => Some(&text.paragraph),
-            AtomBody::Space { .. } => None,
+            AtomBody::Space { .. } | AtomBody::Break => None,
             AtomBody::Chip(chip) => Some(&chip.paragraph),
         }
     }

@@ -157,6 +157,26 @@ mod tests {
     }
 
     #[test]
+    fn soft_break_keeps_newline_in_logical_text() {
+        let article = crate::markdown::Article::parse("alpha\nbeta");
+        let text = article
+            .items()
+            .iter()
+            .find_map(|item| match item {
+                crate::markdown::Item::Paragraph(text) => Some(text),
+                _ => None,
+            })
+            .expect("paragraph");
+        let logical: String = text
+            .spans(style())
+            .iter()
+            .map(|span| span.text.as_ref())
+            .collect();
+
+        assert_eq!(logical, "alpha\nbeta");
+    }
+
+    #[test]
     fn empty_text_has_empty_source() {
         let text = Text::new(Vec::new());
 

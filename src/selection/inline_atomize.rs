@@ -28,6 +28,16 @@ enum Raw {
         range: Range<usize>,
         count: usize,
     },
+    Break {
+        range: Range<usize>,
+    },
+}
+
+#[derive(Debug, Clone, Copy, PartialEq)]
+enum RawKind {
+    Text,
+    Space,
+    Break,
 }
 
 pub(super) fn logical_text(spans: &[Span<'static>]) -> String {
@@ -55,6 +65,13 @@ pub(super) fn atomize(spans: &Arc<[Span<'static>]>, config: InlineConfig) -> Vec
                     body: AtomBody::Space {
                         width: config.space * count as f32,
                     },
+                });
+            }
+            Raw::Break { range } => {
+                flush_text(&mut pending, &mut atoms, config);
+                atoms.push(Atom {
+                    range,
+                    body: AtomBody::Break,
                 });
             }
             Raw::Chip { span, range } => {
@@ -94,29 +111,40 @@ fn split(spans: &[Span<'static>]) -> Vec<Raw> {
 
 fn split_span(span: &Span<'static>, offset: usize, raw: &mut Vec<Raw>) {
     let text = span.text.as_ref();
+    let Some(first) = text.chars().next() else {
+        return;
+    };
     let mut run_start = 0;
-    let mut run_space = text.chars().next().is_some_and(char::is_whitespace);
+    let mut run_kind = kind(first);
 
     for (index, character) in text.char_indices() {
-        let space = character.is_whitespace();
+        let kind = kind(character);
 
-        if space == run_space {
+        if kind == run_kind {
             continue;
         }
 
-        push_segment(span, offset, run_start..index, run_space, raw);
+        push_segment(span, offset, run_start..index, run_kind, raw);
         run_start = index;
-        run_space = space;
+        run_kind = kind;
     }
 
-    push_segment(span, offset, run_start..text.len(), run_space, raw);
+    push_segment(span, offset, run_start..text.len(), run_kind, raw);
+}
+
+fn kind(character: char) -> RawKind {
+    match character {
+        '\n' => RawKind::Break,
+        character if character.is_whitespace() => RawKind::Space,
+        _ => RawKind::Text,
+    }
 }
 
 fn push_segment(
     span: &Span<'static>,
     offset: usize,
     local: Range<usize>,
-    space: bool,
+    kind: RawKind,
     raw: &mut Vec<Raw>,
 ) {
     if local.is_empty() {
@@ -125,23 +153,24 @@ fn push_segment(
 
     let global = offset + local.start..offset + local.end;
 
-    if space {
-        let count = span
-            .text
-            .get(local.clone())
-            .map_or(1, |text| text.chars().count());
-        raw.push(Raw::Space {
-            range: global,
-            count,
-        });
-        return;
+    match kind {
+        RawKind::Text => raw.push(Raw::Piece(Piece {
+            span: span.clone(),
+            local,
+            global,
+        })),
+        RawKind::Space => {
+            let count = span
+                .text
+                .get(local.clone())
+                .map_or(1, |text| text.chars().count());
+            raw.push(Raw::Space {
+                range: global,
+                count,
+            });
+        }
+        RawKind::Break => raw.push(Raw::Break { range: global }),
     }
-
-    raw.push(Raw::Piece(Piece {
-        span: span.clone(),
-        local,
-        global,
-    }));
 }
 
 fn flush_text(pending: &mut Vec<Piece>, atoms: &mut Vec<Atom>, config: InlineConfig) {

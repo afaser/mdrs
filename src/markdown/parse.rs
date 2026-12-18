@@ -62,7 +62,7 @@ impl Parser {
             Event::End(tag) => self.end(tag),
             Event::Text(text) => self.text(text.into_string(), source),
             Event::Code(code) => self.code(code.into_string(), source),
-            Event::SoftBreak => self.break_span(" ", source),
+            Event::SoftBreak => self.break_span("\n", source),
             Event::HardBreak => self.break_span("\n", source),
             Event::Rule if !self.metadata => self.produce(Item::Rule),
             Event::TaskListMarker(done) => self.task_marker(done),

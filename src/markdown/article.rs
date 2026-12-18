@@ -126,7 +126,7 @@ mod tests {
     }
 
     #[test]
-    fn soft_break_maps_inserted_space_to_newline_source() {
+    fn soft_break_maps_newline_to_newline_source() {
         let text = paragraph("alpha\nbeta");
         let segments = text.source_segments();
 

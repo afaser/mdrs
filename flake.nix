@@ -11,6 +11,7 @@
       version = (lib.importTOML ./Cargo.toml).package.version;
       runtime = with pkgs; [
         dbus
+        oniguruma
         vulkan-loader
         wayland
         libxkbcommon
@@ -36,8 +37,10 @@
         nativeBuildInputs = [
           pkgs.autoPatchelfHook
           pkgs.patchelf
+          pkgs.pkg-config
         ];
         buildInputs = [
+          pkgs.oniguruma
           pkgs.stdenv.cc.cc.lib
         ];
         runtimeDependencies = runtime;
